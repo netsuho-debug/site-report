@@ -16,7 +16,7 @@
       id: uid(),
       title: '', note: '', address: '', workload: '', cost: '', name: '', phone: '', content: '',
       photos: [],
-      map: { view: view || { ...DEFAULT_VIEW }, type: 'hybrid', path: [], showLabel: true },
+      map: { view: view || { ...DEFAULT_VIEW }, type: 'satellite', path: [], showLabel: true },
       updatedAt: 0,
     };
   }

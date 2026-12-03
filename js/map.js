@@ -108,7 +108,8 @@ const MapAdapter = (() => {
       setType(type) {
         overlays.forEach((o) => map.removeOverlayMapTypeId(o));
         overlays = [];
-        const base = type.startsWith('roadmap') ? K.MapTypeId.ROADMAP : K.MapTypeId.HYBRID;
+        const base = type.startsWith('roadmap') ? K.MapTypeId.ROADMAP
+          : type === 'satellite' ? K.MapTypeId.SKYVIEW : K.MapTypeId.HYBRID; // 위성만 = 지명 없는 SKYVIEW
         map.setMapTypeId(base);
         if (type === 'hybrid' || type === 'roadmap_cadastral') {
           map.addOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);
@@ -195,7 +196,8 @@ const MapAdapter = (() => {
       zoomBy(d) { map.setZoom(map.getZoom() + d); },
       relayout() { const c = map.getCenter(); map.setSize(new N.Size(container.clientWidth, container.clientHeight)); map.setCenter(c); },
       setType(type) {
-        map.setMapTypeId(type.startsWith('roadmap') ? N.MapTypeId.NORMAL : N.MapTypeId.HYBRID);
+        map.setMapTypeId(type.startsWith('roadmap') ? N.MapTypeId.NORMAL
+          : type === 'satellite' ? N.MapTypeId.SATELLITE : N.MapTypeId.HYBRID);
         cadastral.setMap(type === 'hybrid' || type === 'roadmap_cadastral' ? map : null);
       },
       search(query) {
