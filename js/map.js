@@ -119,6 +119,9 @@ const MapAdapter = (() => {
         return new Promise((resolve, reject) => {
           geocoder.addressSearch(query, (res, status) => {
             if (status === K.services.Status.OK && res.length) return resolve({ lat: +res[0].y, lng: +res[0].x });
+            if (status !== K.services.Status.ZERO_RESULT) {
+              return reject(new Error(`카카오 지도 인증 오류입니다. 카카오 개발자센터의 JavaScript SDK 도메인에 '${location.origin}' 을 등록했는지 확인하세요.`));
+            }
             places.keywordSearch(query, (res2, status2) => {
               if (status2 === K.services.Status.OK && res2.length) return resolve({ lat: +res2[0].y, lng: +res2[0].x });
               reject(new Error('주소를 찾지 못했습니다.'));
