@@ -122,7 +122,7 @@
 
   async function initMap() {
     const provider = Settings.get('provider', 'kakao');
-    const key = Settings.get(provider === 'naver' ? 'naverKey' : 'kakaoKey');
+    const key = Settings.get(provider === 'naver' ? 'naverKey' : 'kakaoKey') || DEFAULT_KEYS[provider] || '';
     try {
       map = await MapAdapter.create(provider, key, $('map'), {
         view: toMapView(report.map.view),
@@ -360,6 +360,8 @@
 
     $('mapProvider').value = Settings.get('provider', 'kakao');
     $('kakaoKey').value = Settings.get('kakaoKey');
+    if (DEFAULT_KEYS.kakao) $('kakaoKey').placeholder = '비워두면 기본 키 사용';
+    if (DEFAULT_KEYS.naver) $('naverKey').placeholder = '비워두면 기본 키 사용';
     $('naverKey').value = Settings.get('naverKey');
     $('btnApplyKeys').onclick = async () => {
       Settings.set('provider', $('mapProvider').value);
