@@ -104,6 +104,13 @@ const MapAdapter = (() => {
       getView,
       setView(view) { map.setLevel(clamp(20 - view.zoom, 1, 14)); map.setCenter(new K.LatLng(view.lat, view.lng)); },
       zoomBy(d) { map.setLevel(clamp(map.getLevel() - d, 1, 14)); },
+      metersPerPixel() {
+        const proj = map.getProjection();
+        const cx = container.clientWidth / 2, cy = container.clientHeight / 2;
+        const a = proj.coordsFromContainerPoint(new K.Point(cx - 50, cy));
+        const b = proj.coordsFromContainerPoint(new K.Point(cx + 50, cy));
+        return distance({ lat: a.getLat(), lng: a.getLng() }, { lat: b.getLat(), lng: b.getLng() }) / 100;
+      },
       relayout() { const c = map.getCenter(); map.relayout(); map.setCenter(c); },
       setType(type) {
         overlays.forEach((o) => map.removeOverlayMapTypeId(o));
@@ -194,6 +201,13 @@ const MapAdapter = (() => {
       getView,
       setView(view) { map.setCenter(new N.LatLng(view.lat, view.lng)); map.setZoom(view.zoom); },
       zoomBy(d) { map.setZoom(map.getZoom() + d); },
+      metersPerPixel() {
+        const proj = map.getProjection();
+        const cx = container.clientWidth / 2, cy = container.clientHeight / 2;
+        const a = proj.fromOffsetToCoord(new N.Point(cx - 50, cy));
+        const b = proj.fromOffsetToCoord(new N.Point(cx + 50, cy));
+        return distance({ lat: a.lat(), lng: a.lng() }, { lat: b.lat(), lng: b.lng() }) / 100;
+      },
       relayout() { const c = map.getCenter(); map.setSize(new N.Size(container.clientWidth, container.clientHeight)); map.setCenter(c); },
       setType(type) {
         map.setMapTypeId(type.startsWith('roadmap') ? N.MapTypeId.NORMAL
@@ -221,6 +235,13 @@ const MapAdapter = (() => {
   }
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, Math.round(n))); }
+
+  function distance(a, b) {
+    const R = 6371008.8, r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
 
   return {
     create(provider, key, container, opts) {

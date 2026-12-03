@@ -60,6 +60,8 @@ button, .file-btn {
 button:hover, .file-btn:hover { background: #f1f3f5; }
 button.primary { background: #1c4f9c; color: #fff; border-color: #1c4f9c; }
 button.accent { background: #d9480f; color: #fff; border-color: #d9480f; }
+button.hwp { background: #0b7285; color: #fff; border-color: #0b7285; }
+button:disabled { opacity: .6; cursor: wait; }
 button.active { background: #e03131; color: #fff; border-color: #e03131; }
 button.small { padding: 2px 6px; font-size: 12px; margin-left: 6px; }
 .file-btn { display: inline-block; }
@@ -165,7 +167,7 @@ body.mobile { display: block; height: auto; overflow-x: hidden; }
 body.mobile #panel { width: 100%; height: auto; overflow: visible; border-right: 0; padding: 12px 12px 22vw; font-size: 16px; }
 body.mobile .panel-header { top: 0; margin-top: 0; padding-top: 8px; }
 body.mobile .panel-header .row button { flex: 1; }
-body.mobile #btnPrint, body.mobile #btnSave { display: none; } /* 저장/PDF 는 하단 바에만 */
+body.mobile #btnPrint, body.mobile #btnSave, body.mobile #btnHwp { display: none; } /* 저장/PDF 는 하단 바에만 */
 body.mobile input[type="text"], body.mobile input[type="tel"], body.mobile select { font-size: 16px; padding: 10px; } /* iOS 확대 방지 */
 body.mobile button, body.mobile .file-btn { padding: 10px 12px; font-size: 15px; }
 body.mobile button.small { padding: 4px 8px; font-size: 13px; }

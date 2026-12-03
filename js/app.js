@@ -273,6 +273,62 @@
     window.print();
   }
 
+  /* ---------------- 한글(HWPX) 저장 ---------------- */
+  const A4_MAP_CSS_WIDTH = (210 - 34) * 96 / 25.4; // 인쇄용 지도 폭(px)
+
+  async function exportHwp(btn) {
+    if (inAppBrowser) {
+      if (inKakao) {
+        if (confirm('카카오톡 안에서는 파일 저장이 되지 않을 수 있습니다.\n기본 브라우저(크롬/사파리)로 열까요?')) {
+          location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+          return;
+        }
+      } else {
+        alert('앱 안에서 열린 화면에서는 파일 저장이 되지 않을 수 있습니다. 문제가 있으면 「다른 브라우저로 열기」 후 다시 시도하세요.');
+      }
+    }
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = '만드는 중…';
+    try {
+      setDrawing(false);
+      const view = map ? fromMapView(map.getView()) : report.map.view;
+      // 인쇄용 지도(A4) 기준 1px 당 미터 → 출력 그림 해상도로 환산
+      const mppA4 = map ? map.metersPerPixel() * 2 ** zoomOffset
+        : 156543.03392 * Math.cos(view.lat * Math.PI / 180) / 2 ** view.zoom;
+      const mpp = mppA4 * A4_MAP_CSS_WIDTH / Hwpx.MAP_PX.w;
+      const { blob, mapTiles } = await Hwpx.build({
+        title: report.title,
+        note: report.note,
+        address: report.address,
+        workload: report.workload + (report.cost ? ` (${report.cost})` : ''),
+        person: report.name + (report.phone ? `(${report.phone})` : ''),
+        content: report.content,
+        photos: report.photos,
+      }, { center: { lat: view.lat, lng: view.lng }, mpp, path: report.map.path, showLabel: report.map.showLabel, type: report.map.type });
+      downloadBlob(blob, `${safeFileName(report.title || '현장보고서')}.hwpx`);
+      if (mapTiles.loaded < mapTiles.total) toast('일부 지도 그림을 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+    } catch (e) {
+      alert('한글 파일을 만들지 못했습니다: ' + (e && e.message || e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  const safeFileName = (s) => s.replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 80);
+
+  function downloadBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
   let toastTimer;
   function toast(msg) {
     const el = $('toast');
@@ -326,11 +382,7 @@
   function exportJson() {
     if (map) report.map.view = fromMapView(map.getView());
     const blob = new Blob([JSON.stringify(report)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${report.title || '현장보고서'}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadBlob(blob, `${safeFileName(report.title || '현장보고서')}.json`);
   }
 
   async function importJson(file) {
@@ -384,6 +436,8 @@
     $('btnSave').onclick = () => saveWithFeedback($('btnSave'));
     $('btnPrint').onclick = printReport;
     $('mPrint').onclick = printReport;
+    $('btnHwp').onclick = () => exportHwp($('btnHwp'));
+    $('mHwp').onclick = () => exportHwp($('mHwp'));
     $('btnLocate').onclick = locate;
     document.querySelectorAll('#mobileBar .tab').forEach((b) => { b.onclick = () => setViewMode(b.dataset.view); });
     window.addEventListener('resize', () => { if (document.body.classList.contains('view-preview')) fitPreview(); });
