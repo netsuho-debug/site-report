@@ -179,25 +179,7 @@ body.mobile .photo-item button { font-size: 16px; padding: 2px 8px; }
 .map-slot:empty { display: none; }
 .map-slot { margin-bottom: 10px; }
 .map-slot .map-wrap { overflow: hidden; border: 1px solid #333; border-radius: 4px; }
-.map-slot .map { height: 60vh; min-height: 260px; border: 0; }
-/* 입력 화면 지도에서 실제 인쇄되는 범위 표시 (지도 중앙, A4 지도와 같은 비율) */
-.print-frame { display: none; }
-.map-slot .print-frame {
-  display: block;
-  position: absolute;
-  left: 0; right: 0; top: 50%;
-  aspect-ratio: 176 / 107;
-  transform: translateY(-50%);
-  border: 2px dashed #ffd43b;
-  box-shadow: 0 0 0 100vh rgba(0, 0, 0, .28);
-  pointer-events: none;
-  z-index: 5;
-}
-.map-slot .print-frame span {
-  position: absolute; left: 4px; top: 4px;
-  background: rgba(0,0,0,.6); color: #ffd43b;
-  font-size: 11px; padding: 1px 5px; border-radius: 3px;
-}
+.map-slot .map { height: auto; aspect-ratio: 176 / 107; border: 0; }
 body.mobile.view-form #previewWrap { display: none; }
 body.mobile.view-preview #panel { display: none; }
 body.mobile.view-preview #previewWrap { height: auto; overflow: hidden; padding: 8px; }
