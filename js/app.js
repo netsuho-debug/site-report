@@ -3,6 +3,7 @@
   const FIELDS = ['title', 'note', 'address', 'workload', 'cost', 'name', 'phone', 'content'];
   const DEFAULT_VIEW = { lat: 35.8036, lng: 126.8809, zoom: 17 }; // 김제시청 부근
   const MAX_PHOTOS = 2;
+  const MAP_NOT_READY = '지도를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 보세요.';
 
   let report = blankReport();
   let map = null;
@@ -93,8 +94,13 @@
       li.querySelector('button').onclick = async () => {
         if (!confirm(`'${r.title || '(제목 없음)'}' 보고서를 삭제할까요?`)) return;
         await Store.remove(r.id);
-        if (r.id === report.id) report.updatedAt = 0;
-        refreshList();
+        if (r.id === report.id) {
+          // 지금 열린 보고서를 지웠으면 빈 보고서로 전환 (자동 저장으로 되살아나지 않게)
+          clearTimeout(saveTimer);
+          loadReport(blankReport(map ? fromMapView(map.getView()) : undefined));
+        } else {
+          refreshList();
+        }
       };
       ul.appendChild(li);
     });
@@ -166,7 +172,7 @@
 
   /* ---------------- 현재 위치 (GPS) ---------------- */
   function locate() {
-    if (!map) { alert('먼저 지도 설정에서 API 키를 입력하세요.'); return; }
+    if (!map) { alert(MAP_NOT_READY); return; }
     if (!navigator.geolocation) { alert('이 기기에서는 위치 기능을 사용할 수 없습니다.'); return; }
     if (!window.isSecureContext) { alert('위치 기능은 https 주소에서만 사용할 수 있습니다.'); return; }
     const btn = $('btnLocate');
@@ -239,20 +245,47 @@
     window.scrollTo(0, 0);
   }
 
+  /* ---------------- 인쇄 / PDF ---------------- */
+  // 카카오톡·네이버 앱 등의 내장 브라우저는 인쇄(window.print)를 지원하지 않음
+  const UA = navigator.userAgent;
+  const inKakao = /KAKAOTALK/i.test(UA);
+  const inAppBrowser = inKakao || /NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
+
   function printReport() {
     setDrawing(false);
-    if (isMobile && !document.body.classList.contains('view-preview')) {
-      setViewMode('preview');
-      setTimeout(() => window.print(), 1200); // 지도 타일이 다시 그려질 시간
-    } else {
-      window.print();
+    if (inAppBrowser || typeof window.print !== 'function') {
+      if (inKakao) {
+        if (confirm('카카오톡 안에서는 PDF 저장(인쇄)이 되지 않습니다.\n기본 브라우저(크롬/사파리)로 열까요?')) {
+          location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+        }
+      } else {
+        alert('앱 안에서 열린 화면에서는 PDF 저장(인쇄)이 되지 않습니다.\n메뉴(⋮ 또는 공유)에서 「다른 브라우저로 열기」를 선택한 뒤 다시 시도하세요.');
+      }
+      return;
     }
+    if (isMobile && !document.body.classList.contains('view-preview')) {
+      // 폰 브라우저는 버튼을 누른 그 순간에만 인쇄 창을 열 수 있어, 미리보기로 먼저 전환 후 한 번 더 누르게 함
+      setViewMode('preview');
+      toast('지도를 불러온 뒤 PDF 버튼을 한 번 더 눌러주세요');
+      return;
+    }
+    if (map) map.relayout();
+    window.print();
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
   }
 
   async function searchAddress() {
     const q = $('f_address').value.trim();
     if (!q) return;
-    if (!map) { alert('먼저 지도 설정에서 API 키를 입력하세요.'); return; }
+    if (!map) { alert(MAP_NOT_READY); return; }
     try {
       const pt = await map.search(q);
       map.setView(toMapView({ ...pt, zoom: 17 }));
@@ -348,13 +381,13 @@
       const view = map ? fromMapView(map.getView()) : undefined;
       loadReport(blankReport(view));
     };
-    $('btnSave').onclick = async () => { await save(); flash($('btnSave'), '저장됨 ✓'); };
+    $('btnSave').onclick = () => saveWithFeedback($('btnSave'));
     $('btnPrint').onclick = printReport;
     $('mPrint').onclick = printReport;
     $('btnLocate').onclick = locate;
     document.querySelectorAll('#mobileBar .tab').forEach((b) => { b.onclick = () => setViewMode(b.dataset.view); });
     window.addEventListener('resize', () => { if (document.body.classList.contains('view-preview')) fitPreview(); });
-    $('mSave').onclick = async () => { await save(); flash($('mSave'), '저장됨 ✓'); };
+    $('mSave').onclick = () => saveWithFeedback($('mSave'));
     $('btnExport').onclick = exportJson;
     $('importFile').onchange = (e) => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; };
 
@@ -378,18 +411,28 @@
   }
 
   function flash(btn, text) {
-    const orig = btn.textContent;
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
     btn.textContent = text;
-    setTimeout(() => { btn.textContent = orig; }, 1200);
+    clearTimeout(btn._flashTimer);
+    btn._flashTimer = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1200);
+  }
+
+  async function saveWithFeedback(btn) {
+    try { await save(); flash(btn, '저장됨 ✓'); } catch (e) { alert('저장하지 못했습니다: ' + (e && e.message || e)); }
   }
 
   /* ---------------- 시작 ---------------- */
   async function start() {
     if (isMobile) { document.body.classList.add('mobile'); setViewMode('form'); }
     bind();
-    const lastId = Settings.get('lastId');
-    const last = lastId ? await Store.get(lastId) : null;
-    if (last) loadReport(last); else { fillForm(); render(); refreshList(); }
+    let last = null;
+    try {
+      const lastId = Settings.get('lastId');
+      last = lastId ? await Store.get(lastId) : null;
+    } catch (e) {
+      console.warn('저장소를 열 수 없습니다', e);
+    }
+    if (last) loadReport(last); else { fillForm(); render(); refreshList().catch(() => {}); }
     await initMap();
   }
 

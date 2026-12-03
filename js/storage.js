@@ -39,6 +39,6 @@ const Store = (() => {
 
 /* 간단한 설정값 (API 키 등) */
 const Settings = {
-  get(key, def = '') { return localStorage.getItem('sr.' + key) ?? def; },
-  set(key, val) { localStorage.setItem('sr.' + key, val); },
+  get(key, def = '') { try { return localStorage.getItem('sr.' + key) ?? def; } catch { return def; } },
+  set(key, val) { try { localStorage.setItem('sr.' + key, val); } catch { /* 저장 불가 환경 무시 */ } },
 };

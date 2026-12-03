@@ -165,7 +165,7 @@ body.mobile { display: block; height: auto; overflow-x: hidden; }
 body.mobile #panel { width: 100%; height: auto; overflow: visible; border-right: 0; padding: 12px 12px 22vw; font-size: 16px; }
 body.mobile .panel-header { top: 0; margin-top: 0; padding-top: 8px; }
 body.mobile .panel-header .row button { flex: 1; }
-body.mobile #btnPrint { display: none; }
+body.mobile #btnPrint, body.mobile #btnSave { display: none; } /* 저장/PDF 는 하단 바에만 */
 body.mobile input[type="text"], body.mobile input[type="tel"], body.mobile select { font-size: 16px; padding: 10px; } /* iOS 확대 방지 */
 body.mobile button, body.mobile .file-btn { padding: 10px 12px; font-size: 15px; }
 body.mobile button.small { padding: 4px 8px; font-size: 13px; }
@@ -203,6 +203,14 @@ body.mobile.view-preview .a4 { margin: 0; transform-origin: top left; }
 body.mobile.view-preview .map-wrap { pointer-events: none; }
 body.mobile.view-preview .map-zoom { display: none; }
 
+#toast {
+  position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%);
+  background: rgba(20,20,20,.88); color: #fff; padding: 10px 16px; border-radius: 8px;
+  font-size: 14px; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s;
+  max-width: 90vw; text-align: center;
+}
+#toast.show { opacity: 1; }
+
 /* 하단 바 */
 body.mobile #mobileBar {
   display: flex;
@@ -229,11 +237,12 @@ body.mobile .map-zoom button { width: 44px; height: 44px; font-size: 26px; }
 /* ===================== 인쇄 ===================== */
 @page { size: A4 portrait; margin: 0; }
 @media print {
-  html, body { height: auto; background: #fff; display: block; }
+  html, body { height: auto; background: #fff; display: block; overflow: hidden !important; }
   .no-print { display: none !important; }
   #previewWrap { padding: 0 !important; height: auto; overflow: visible; position: static !important; }
   #panel { display: none !important; }
-  .a4 { margin: 0; box-shadow: none; transform: none !important; }
+  /* 일부 폰 브라우저는 @page 여백을 무시하고 자체 여백을 넣으므로 살짝 작게 잡아 2쪽으로 넘어가지 않게 함 */
+  .a4 { margin: 0; box-shadow: none; transform: none !important; height: 287mm; page-break-after: avoid; break-after: avoid; }
   #previewWrap { display: block !important; height: auto !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
