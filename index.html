@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1c4f9c" />
+  <title>현장 보고서 작성기</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ===================== 입력 패널 ===================== -->
+  <aside id="panel" class="no-print">
+    <header class="panel-header">
+      <h2>현장 보고서 작성기</h2>
+      <div class="row gap">
+        <button id="btnNew" type="button">새 보고서</button>
+        <button id="btnSave" type="button" class="primary">저장</button>
+        <button id="btnPrint" type="button" class="accent">인쇄 / PDF</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h3>기본 정보</h3>
+      <label>사업명(제목)
+        <input id="f_title" type="text" placeholder="예) 청하면 성남마을 안길 포장" />
+      </label>
+      <label>위치도 비고 <small>(제목 옆 파란 글씨)</small>
+        <input id="f_note" type="text" placeholder="예) 11.25 이정자 의장님" />
+      </label>
+      <label>위치(주소)
+        <div class="row gap">
+          <input id="f_address" type="text" placeholder="예) 김제시 청하면 월현리 401-1" />
+          <button id="btnSearch" type="button">지도 검색</button>
+        </div>
+        <button id="btnLocate" type="button" class="locate">📍 현재 위치로 (GPS)</button>
+      </label>
+      <label>사업량
+        <input id="f_workload" type="text" placeholder="예) L=120m , B= 0.3m * 0.3m" />
+      </label>
+      <label>예상 금액 <small>(사업량 뒤 괄호로 표시)</small>
+        <input id="f_cost" type="text" placeholder="예) 30백만원 예상" />
+      </label>
+      <div class="row gap">
+        <label class="grow">민원인
+          <input id="f_name" type="text" placeholder="예) 홍길동" />
+        </label>
+        <label class="grow">연락처
+          <input id="f_phone" type="tel" placeholder="010-0000-0000" />
+        </label>
+      </div>
+      <label>민원내용
+        <input id="f_content" type="text" placeholder="예) 콘크리트 포장 요청" />
+      </label>
+    </section>
+
+    <section class="card">
+      <h3>위치도 지도</h3>
+      <div id="mapSlot" class="map-slot"></div>
+      <div class="row gap wrap">
+        <select id="mapType">
+          <option value="hybrid">위성 + 지적도</option>
+          <option value="satellite">위성</option>
+          <option value="roadmap">일반지도</option>
+          <option value="roadmap_cadastral">일반 + 지적도</option>
+        </select>
+        <button id="btnDraw" type="button" class="js-draw">구간 그리기</button>
+        <button id="btnUndo" type="button">마지막 점 취소</button>
+        <button id="btnClearLine" type="button">구간 지우기</button>
+      </div>
+      <p class="hint">
+        「구간 그리기」를 누른 뒤 지도에서 클릭해 점을 찍고, <b>더블클릭</b> 또는 다시 버튼을 눌러 완료합니다.
+        지도는 드래그·휠로 원하는 범위로 맞추세요(보이는 그대로 인쇄됩니다).
+      </p>
+      <p class="hint">측정 길이: <b id="lineLength">-</b>
+        <button id="btnApplyLength" type="button" class="small">사업량 L= 에 반영</button>
+      </p>
+      <label class="check"><input id="showLabel" type="checkbox" checked /> 지도에 길이 라벨 표시</label>
+    </section>
+
+    <section class="card">
+      <h3>현장사진</h3>
+      <input id="f_photos" type="file" accept="image/*" multiple />
+      <div id="photoList" class="photo-list"></div>
+      <p class="hint">최대 2장. 2장이면 좌우로 나란히 배치됩니다.</p>
+    </section>
+
+    <section class="card">
+      <h3>저장된 보고서</h3>
+      <ul id="savedList" class="saved-list"></ul>
+      <div class="row gap">
+        <button id="btnExport" type="button">파일로 내보내기</button>
+        <label class="file-btn">파일 불러오기<input id="importFile" type="file" accept=".json,application/json" /></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>지도 설정</h3>
+      <label>지도 서비스
+        <select id="mapProvider">
+          <option value="kakao">카카오지도</option>
+          <option value="naver">네이버지도</option>
+        </select>
+      </label>
+      <label>카카오 JavaScript 키
+        <input id="kakaoKey" type="text" placeholder="카카오 개발자센터 JavaScript 키" />
+      </label>
+      <label>네이버 Client ID <small>(NCP Maps)</small>
+        <input id="naverKey" type="text" placeholder="NCP Application Client ID" />
+      </label>
+      <button id="btnApplyKeys" type="button">설정 적용 (새로고침)</button>
+      <p class="hint" id="mapStatus"></p>
+    </section>
+  </aside>
+
+  <!-- ===================== A4 출력 영역 ===================== -->
+  <main id="previewWrap">
+    <article id="page" class="a4">
+      <h1 id="o_title" class="doc-title">사업명</h1>
+
+      <h2 class="sec-title"><span class="box">❑</span> 위 치 도 <span id="o_note" class="note"></span></h2>
+      <div class="frame">
+        <div id="mapHome"><div id="mapWrap" class="map-wrap">
+          <div id="map" class="map"><div class="map-placeholder">지도 설정에서 API 키를 입력하세요</div></div>
+          <div class="map-zoom no-print"><button id="zoomIn" type="button">+</button><button id="zoomOut" type="button">−</button></div>
+        </div></div>
+        <div class="info">
+          <p><span class="chk">☐</span> <span class="lbl"><span>위</span><span>치</span></span> : <span id="o_address"></span></p>
+          <p><span class="chk">☐</span> <span class="lbl"><span>사</span><span>업</span><span>량</span></span> : <span id="o_workload"></span></p>
+          <p><span class="chk">☐</span> <span class="lbl"><span>민</span><span>원</span><span>인</span></span> : <span id="o_person"></span></p>
+          <p><span class="chk">☐</span> <span class="lbl"><span>민</span><span>원</span><span>내</span><span>용</span></span> : <span id="o_content"></span></p>
+        </div>
+      </div>
+
+      <h2 class="sec-title"><span class="box">❑</span> 현장사진</h2>
+      <div id="o_photos" class="frame photos">
+        <div class="photo-empty no-print">사진을 추가하세요</div>
+      </div>
+    </article>
+  </main>
+
+  <!-- ===================== 모바일 하단 바 ===================== -->
+  <nav id="mobileBar" class="no-print">
+    <button type="button" data-view="form" class="tab">✏️ 입력</button>
+    <button type="button" data-view="preview" class="tab">📄 미리보기</button>
+    <button type="button" id="mSave">💾 저장</button>
+    <button type="button" id="mPrint">🖨 PDF</button>
+  </nav>
+
+  <script src="js/storage.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
